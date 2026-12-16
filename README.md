@@ -126,11 +126,13 @@ Run instrumentation tests with an emulator or device attached:
 ./gradlew connectedDebugAndroidTest
 ```
 
-Compose UI tests cover the main timer flow. Espresso covers the home-screen App Widget.
+Compose UI tests (`EggTimerFlowTest`) cover the main timer flow. Espresso (`EggTimerWidgetEspressoTest`) covers the home-screen App Widget.
 
 Practice notes (also useful interview talking points):
-- `ControllableTimerClock` is a fake clock so countdown tests advance time without `Thread.sleep`.
-- The launcher cannot be driven by Espresso, so widget `RemoteViews` are applied in a debug-only host Activity for those tests.
+- Hilt swaps `TimerClockModule` for `ControllableTimerClock` via `@TestInstallIn`, so countdown tests advance time without `Thread.sleep`.
+- Espresso cannot drive the launcher, so widget `RemoteViews` from `EggTimerWidgetProvider.buildWidgetRemoteViews` are applied in debug-only `WidgetHostActivity`.
+
+See also [`AGENTS.md`](AGENTS.md) and [`.cursor/skills/android-ui-test/SKILL.md`](.cursor/skills/android-ui-test/SKILL.md).
 
 ## Contributing
 
