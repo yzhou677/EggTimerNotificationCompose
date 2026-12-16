@@ -1,6 +1,7 @@
 package com.example.android.eggtimernotificationcompose
 
 import android.Manifest
+import android.os.Build
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -9,58 +10,67 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.rule.GrantPermissionRule
 import com.example.android.eggtimernotificationcompose.util.ClearAppStateRule
-import com.example.android.eggtimernotificationcompose.util.ComposeTimerIdlingResource
+import com.example.android.eggtimernotificationcompose.util.ControllableTimerClock
 import com.example.android.eggtimernotificationcompose.util.EggTimerTestTags
 import com.example.android.eggtimernotificationcompose.util.timerDisplayText
-import org.junit.After
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
+import org.junit.rules.TestRule
+import org.junit.runners.model.Statement
+import javax.inject.Inject
 
 /**
  * Instrumentation tests for the main egg-timer user flows.
  *
  * UI note: start / stop is a Material Switch (not separate Start / Pause / Reset buttons).
- * Stop cancels the alarm and restores the selected starting duration (acts as pause+reset).
+ * Stop cancels the alarm and restores the selected starting duration.
  *
- * Timing: production code uses injectable [com.example.android.eggtimernotificationcompose.di.TimerClock];
- * these tests use Compose waitUntil + [ComposeTimerIdlingResource] — no Thread.sleep.
+ * Timing: Hilt replaces [com.example.android.eggtimernotificationcompose.di.TimerClockModule]
+ * with [ControllableTimerClock]; countdown tests advance the fake clock — no Thread.sleep.
  *
- * Network: product/recipe lists use Firebase Firestore (no OkHttp base URL), so MockWebServer
- * is not applicable for those screens.
+ * Network: product/recipe lists use Firebase Firestore (no OkHttp), so MockWebServer N/A.
  */
-@RunWith(AndroidJUnit4::class)
+@HiltAndroidTest
 @LargeTest
 class EggTimerFlowTest {
 
     @get:Rule(order = 0)
-    val grantPermissionRule: GrantPermissionRule =
-        GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+    val hiltRule = HiltAndroidRule(this)
 
+    // POST_NOTIFICATIONS exists only on API 33+; granting it on API 30 crashes GrantPermissionRule.
     @get:Rule(order = 1)
-    val clearAppStateRule = ClearAppStateRule()
+    val grantPermissionRule: TestRule =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            TestRule { base, _ ->
+                object : Statement() {
+                    override fun evaluate() = base.evaluate()
+                }
+            }
+        }
 
     @get:Rule(order = 2)
+    val clearAppStateRule = ClearAppStateRule()
+
+    @get:Rule(order = 3)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    private val idlingResource = ComposeTimerIdlingResource()
+    @Inject
+    lateinit var timerClock: ControllableTimerClock
 
     @Before
     fun setUp() {
-        idlingResource.register()
-    }
-
-    @After
-    fun tearDown() {
-        idlingResource.unregister()
+        hiltRule.inject()
     }
 
     @Test
@@ -73,7 +83,7 @@ class EggTimerFlowTest {
     }
 
     @Test
-    fun startButton_startsTimer() {
+    fun startStopSwitch_startsCountdown() {
         composeRule.waitForIdle()
         val before = composeRule.timerDisplayText()
         assertEquals(DEBUG_START_DISPLAY, before)
@@ -81,10 +91,12 @@ class EggTimerFlowTest {
         composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).performClick()
         composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).assertIsOn()
 
-        composeRule.waitUntil(timeoutMillis = TIMER_CHANGE_TIMEOUT_MS) {
-            idlingResource.busyDuring {
-                composeRule.timerDisplayText() != before
-            }
+        composeRule.waitUntil(timeoutMillis = FAKE_CLOCK_TIMEOUT_MS) {
+            timerClock.hasPendingDelays()
+        }
+        timerClock.advanceBy(COUNTDOWN_TICK_MS)
+        composeRule.waitUntil(timeoutMillis = FAKE_CLOCK_TIMEOUT_MS) {
+            composeRule.timerDisplayText() != before
         }
 
         val after = composeRule.timerDisplayText()
@@ -96,47 +108,40 @@ class EggTimerFlowTest {
     }
 
     @Test
-    fun pauseButton_stopsTimerChanging() {
+    fun startStopSwitch_offCancelsCountdownAndRestoresStartValue() {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).performClick()
+        composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).assertIsOn()
 
-        composeRule.waitUntil(timeoutMillis = TIMER_CHANGE_TIMEOUT_MS) {
+        composeRule.waitUntil(timeoutMillis = FAKE_CLOCK_TIMEOUT_MS) {
+            timerClock.hasPendingDelays()
+        }
+        timerClock.advanceBy(COUNTDOWN_TICK_MS)
+        composeRule.waitUntil(timeoutMillis = FAKE_CLOCK_TIMEOUT_MS) {
+            timerClock.hasPendingDelays()
+        }
+        timerClock.advanceBy(COUNTDOWN_TICK_MS)
+        composeRule.waitUntil(timeoutMillis = FAKE_CLOCK_TIMEOUT_MS) {
             composeRule.timerDisplayText() != DEBUG_START_DISPLAY
         }
 
-        // Stop switch cancels the running countdown (app has no separate Pause control).
+        // Switch off cancels asynchronously (ViewModel coroutine) then restores start duration.
         composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).performClick()
-        composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).assertIsOff()
-
-        val stopped = composeRule.timerDisplayText()
-        composeRule.waitForIdle()
-        // Confirm the value is stable after cancel (no further countdown ticks).
-        assertEquals(stopped, composeRule.timerDisplayText())
-        assertEquals(DEBUG_START_DISPLAY, stopped)
-    }
-
-    @Test
-    fun resetButton_returnsTimerToStartValue() {
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).performClick()
-
-        composeRule.waitUntil(timeoutMillis = TIMER_CHANGE_TIMEOUT_MS) {
-            composeRule.timerDisplayText() != DEBUG_START_DISPLAY
-        }
-
-        // Stop restores the selected start duration (reset behavior).
-        composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).performClick()
-        composeRule.waitForIdle()
-
-        composeRule.waitUntil(timeoutMillis = STABILITY_TIMEOUT_MS) {
+        composeRule.waitUntil(timeoutMillis = FAKE_CLOCK_TIMEOUT_MS) {
             composeRule.timerDisplayText() == DEBUG_START_DISPLAY
         }
+        composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).assertIsOff()
+        assertEquals(DEBUG_START_DISPLAY, composeRule.timerDisplayText())
+
+        // Advancing the fake clock must not change a cancelled timer display.
+        timerClock.advanceBy(COUNTDOWN_TICK_MS * 3)
+        composeRule.waitForIdle()
         assertEquals(DEBUG_START_DISPLAY, composeRule.timerDisplayText())
         composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).assertIsOff()
     }
 
     @Test
-    fun menuButton_opensDrawerWithRecipeAndShop() {
+    fun drawer_showsRecipeAndShop() {
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Menu").performClick()
         composeRule.waitForIdle()
@@ -155,7 +160,8 @@ class EggTimerFlowTest {
 
     companion object {
         private const val DEBUG_START_DISPLAY = "00:10"
-        private const val TIMER_CHANGE_TIMEOUT_MS = 5_000L
-        private const val STABILITY_TIMEOUT_MS = 2_000L
+        private const val COUNTDOWN_TICK_MS = 1_000L
+        // Software-emulated devices are slow; keep waits generous without Thread.sleep.
+        private const val FAKE_CLOCK_TIMEOUT_MS = 30_000L
     }
 }

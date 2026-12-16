@@ -117,7 +117,7 @@ fun EggTimerScreen(
 
         Spacer(modifier = Modifier.height(spacing.extraLarge))
 
-        BasicText(
+        Text(
             text = setElapsedTime(displayMillis),
             style = MaterialTheme.typography.headlineMedium.copy(
                 color = MaterialTheme.colorScheme.onBackground
