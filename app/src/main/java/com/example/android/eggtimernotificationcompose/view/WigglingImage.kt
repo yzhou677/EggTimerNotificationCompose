@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import com.example.android.eggtimernotificationcompose.BuildConfig
 import com.example.android.eggtimernotificationcompose.R
 import com.example.android.eggtimernotificationcompose.theme.LocalSpacing
 import com.example.android.eggtimernotificationcompose.viewmodel.EggTimerViewModel
@@ -30,7 +31,12 @@ import com.example.android.eggtimernotificationcompose.viewmodel.EggTimerViewMod
 @Composable
 fun WigglingImage(viewModel: EggTimerViewModel) {
     val isAlarmOn by viewModel.isAlarmOn.observeAsState(false)
-    val spacing = LocalSpacing.current
+
+    // Infinite animation keeps Compose non-idle forever under instrumentation.
+    if (BuildConfig.IS_TESTING) {
+        EggImage(rotationZ = 0f)
+        return
+    }
 
     val infiniteTransition = rememberInfiniteTransition(label = "InfiniteTransition")
     val rotation by infiniteTransition.animateFloat(
@@ -39,9 +45,16 @@ fun WigglingImage(viewModel: EggTimerViewModel) {
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 300, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
-        ), label = "FloatAnimation"
+        ),
+        label = "FloatAnimation"
     )
 
+    EggImage(rotationZ = rotation)
+}
+
+@Composable
+private fun EggImage(rotationZ: Float) {
+    val spacing = LocalSpacing.current
     Image(
         painter = painterResource(id = R.drawable.cooked_egg),
         contentDescription = "Egg",
@@ -49,9 +62,7 @@ fun WigglingImage(viewModel: EggTimerViewModel) {
             .fillMaxWidth()
             .aspectRatio(1f)
             .padding(spacing.small)
-            .graphicsLayer {
-                rotationZ = rotation
-            },
+            .graphicsLayer { this.rotationZ = rotationZ },
         contentScale = ContentScale.Fit
     )
 }

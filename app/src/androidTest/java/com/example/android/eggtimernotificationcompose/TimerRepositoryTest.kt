@@ -46,7 +46,8 @@ class TimerRepositoryTest {
         val timer = TimerEntity(
             id = "test-id",
             triggerAtMillis = 1000L,
-            status = TimerStatus.SCHEDULED
+            status = TimerStatus.SCHEDULED,
+            label = "test"
         )
 
         repository.save(timer)
@@ -62,7 +63,8 @@ class TimerRepositoryTest {
         val timer = TimerEntity(
             id = "test-id",
             triggerAtMillis = 1000L,
-            status = TimerStatus.SCHEDULED
+            status = TimerStatus.SCHEDULED,
+            label = "test"
         )
 
         repository.save(timer)

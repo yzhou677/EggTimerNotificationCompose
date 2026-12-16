@@ -8,6 +8,7 @@ import com.example.android.eggtimernotificationcompose.R
 import com.example.android.eggtimernotificationcompose.data.TimerRepository
 import com.example.android.eggtimernotificationcompose.di.CustomTimerPrefs
 import com.example.android.eggtimernotificationcompose.di.LastEffectiveTimerSelectionPrefs
+import com.example.android.eggtimernotificationcompose.di.TimerClock
 import com.example.android.eggtimernotificationcompose.manager.TimerAction
 import com.example.android.eggtimernotificationcompose.model.CustomTimer
 import com.example.android.eggtimernotificationcompose.engine.TimerEngine
@@ -18,7 +19,6 @@ import com.google.common.reflect.TypeToken
 import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -36,6 +36,7 @@ class EggTimerViewModel @Inject constructor(
     private val notificationManager: NotificationManager,
     private val timerEngine: TimerEngine,
     private val repository: TimerRepository,
+    private val timerClock: TimerClock,
     isTesting: Boolean
 ) : AndroidViewModel(app), TimerAction {
     private val minute: Long = 60_000L
@@ -151,7 +152,7 @@ class EggTimerViewModel @Inject constructor(
             0 -> second * 10 // For testing only
             else -> timerLengthOptions[timerLengthSelection] * minute
         }
-        val triggerAtMillis = System.currentTimeMillis() + selectedInterval
+        val triggerAtMillis = timerClock.currentTimeMillis() + selectedInterval
         val timerId = UUID.randomUUID().toString()
 
         val label = _eggTimerItems.value?.get(timerLengthSelection) ?: "Timer"
@@ -209,7 +210,7 @@ class EggTimerViewModel @Inject constructor(
         viewModelScope.launch {
             val toResume = repository.withPersistenceLock {
                 val timers = repository.getAll()
-                val now = System.currentTimeMillis()
+                val now = timerClock.currentTimeMillis()
                 val scheduled = timers.filter { it.status == TimerStatus.SCHEDULED }
                 val (expired, future) = scheduled.partition { it.triggerAtMillis <= now }
 
@@ -269,13 +270,13 @@ class EggTimerViewModel @Inject constructor(
         cancelCountdownJob()
         countdownJob = viewModelScope.launch {
             while (isActive) {
-                val remaining = triggerAtMillis - System.currentTimeMillis()
+                val remaining = triggerAtMillis - timerClock.currentTimeMillis()
                 if (remaining <= 0L) {
                     resetUiAfterCountdownFinished()
                     break
                 }
                 _elapsedTime.value = remaining
-                delay(1000L)
+                timerClock.delay(1000L)
             }
         }
     }

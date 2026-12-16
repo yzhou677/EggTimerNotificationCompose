@@ -17,7 +17,10 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -29,6 +32,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.android.eggtimernotificationcompose.R
 import com.example.android.eggtimernotificationcompose.model.CustomTimer
 import com.example.android.eggtimernotificationcompose.theme.LocalSpacing
+import com.example.android.eggtimernotificationcompose.util.EggTimerTestTags
 import com.example.android.eggtimernotificationcompose.viewmodel.EggTimerViewModel
 import com.example.android.eggtimernotificationcompose.util.setElapsedTime
 
@@ -98,13 +102,22 @@ fun EggTimerScreen(
             Switch(
                 checked = isAlarmOn,
                 onCheckedChange = { viewModel.setAlarm(it) },
-                modifier = Modifier.align(Alignment.CenterVertically)
+                modifier = Modifier
+                    .align(Alignment.CenterVertically)
+                    .testTag(EggTimerTestTags.START_STOP_SWITCH)
+                    .semantics {
+                        contentDescription = if (isAlarmOn) {
+                            "Stop"
+                        } else {
+                            "Start"
+                        }
+                    }
             )
         }
 
         Spacer(modifier = Modifier.height(spacing.extraLarge))
 
-        BasicText(
+        Text(
             text = setElapsedTime(displayMillis),
             style = MaterialTheme.typography.headlineMedium.copy(
                 color = MaterialTheme.colorScheme.onBackground
@@ -112,6 +125,8 @@ fun EggTimerScreen(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .padding(horizontal = spacing.large, vertical = spacing.medium)
+                .testTag(EggTimerTestTags.TIMER_DISPLAY)
+                .semantics { contentDescription = "Timer display" }
         )
     }
 }
@@ -132,6 +147,8 @@ fun CustomSpinner(
 
     Box(modifier = modifier
         .padding(spacing.small)
+        .testTag(EggTimerTestTags.DURATION_SPINNER)
+        .semantics { contentDescription = "Timer duration" }
         .clickable { expanded = !expanded && !isAlarmOn }
         .background(
             color = MaterialTheme.colorScheme.primaryContainer,

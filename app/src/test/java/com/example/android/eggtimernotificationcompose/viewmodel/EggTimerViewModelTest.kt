@@ -12,6 +12,7 @@ import com.example.android.eggtimernotificationcompose.data.TimerDao
 import com.example.android.eggtimernotificationcompose.data.TimerRepository
 import com.example.android.eggtimernotificationcompose.di.CustomTimerPrefs
 import com.example.android.eggtimernotificationcompose.di.LastEffectiveTimerSelectionPrefs
+import com.example.android.eggtimernotificationcompose.di.SystemTimerClock
 import com.example.android.eggtimernotificationcompose.engine.TimerEngine
 import com.example.android.eggtimernotificationcompose.model.TimerEntity
 import com.example.android.eggtimernotificationcompose.model.TimerStatus
@@ -145,6 +146,7 @@ class EggTimerViewModelTest {
             notificationManager,
             timerEngine,
             repo,
+            SystemTimerClock(),
             true
         )
 
