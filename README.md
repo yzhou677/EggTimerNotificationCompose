@@ -128,7 +128,7 @@ Run instrumentation tests with an emulator or device attached:
 
 Compose UI tests (`EggTimerFlowTest`) cover the main timer flow. Espresso (`EggTimerWidgetEspressoTest`) covers the home-screen App Widget.
 
-Practice notes (also useful interview talking points):
+Testing approach:
 - Hilt swaps `TimerClockModule` for `ControllableTimerClock` via `@TestInstallIn`, so countdown tests advance time without `Thread.sleep`.
 - Espresso cannot drive the launcher, so widget `RemoteViews` from `EggTimerWidgetProvider.buildWidgetRemoteViews` are applied in debug-only `WidgetHostActivity`.
 

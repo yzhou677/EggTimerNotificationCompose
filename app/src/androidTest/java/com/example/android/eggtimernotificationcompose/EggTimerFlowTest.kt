@@ -72,6 +72,7 @@ class EggTimerFlowTest {
     fun appLaunches_showsTimerAtStartingValue() {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(EggTimerTestTags.TIMER_DISPLAY).assertIsDisplayed()
+        // Debug builds prepend a 10s test duration at index 0.
         assertEquals(DEBUG_START_DISPLAY, composeRule.timerDisplayText())
         composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).assertIsOff()
     }
