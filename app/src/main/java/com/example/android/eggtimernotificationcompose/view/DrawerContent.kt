@@ -24,12 +24,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.android.eggtimernotificationcompose.R
 import com.example.android.eggtimernotificationcompose.theme.LocalSpacing
+import com.example.android.eggtimernotificationcompose.util.EggTimerTestTags
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -69,6 +71,7 @@ fun DrawerContent(navController: NavController, drawerState: DrawerState, scope:
             Text(stringResource(id = R.string.hamburger_menu_recipe),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .testTag(EggTimerTestTags.RECIPE_MENU_ITEM)
                     .clickable {
                         navController.navigate("recipeslist") {
                             launchSingleTop = true
@@ -97,6 +100,7 @@ fun DrawerContent(navController: NavController, drawerState: DrawerState, scope:
             Text(stringResource(id = R.string.hamburger_menu_shop),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .testTag(EggTimerTestTags.SHOP_MENU_ITEM)
                     .clickable {
                         navController.navigate("productlist") {
                             launchSingleTop = true

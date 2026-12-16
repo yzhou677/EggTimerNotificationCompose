@@ -168,4 +168,10 @@ class AppModule {
     fun provideIsTesting(): Boolean {
         return BuildConfig.IS_TESTING
     }
+
+    @Provides
+    @Singleton
+    fun provideTimerClock(clock: SystemTimerClock): TimerClock {
+        return clock
+    }
 }
