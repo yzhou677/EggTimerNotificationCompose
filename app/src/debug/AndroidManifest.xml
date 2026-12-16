@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Host for Espresso widget tests; debug-only so ActivityScenario can launch it
+             in the app under test process (not the androidTest APK process). -->
+        <activity
+            android:name=".widget.WidgetHostActivity"
+            android:exported="true"
+            android:theme="@style/Theme.EggTimerNotificationCompose" />
+    </application>
+</manifest>

@@ -38,7 +38,8 @@ class ControllableTimerClockTest {
             delayFinished.complete(clock.currentTimeMillis())
         }
 
-        withTimeout(2_000L) {
+        // Software-emulated devices can be slow to schedule the delay coroutine.
+        withTimeout(30_000L) {
             delayRegistered.await()
             assertTrue(clock.hasPendingDelays())
             clock.advanceBy(1_000L)
