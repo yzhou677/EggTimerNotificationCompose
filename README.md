@@ -118,6 +118,22 @@ Timers are restored by comparing stored trigger time with current system time:
 - **`app/src/main/res/`**: Contains the resource files (layouts, strings, etc.).
 - **`app/google-services.json`**: Firebase configuration file (add this to your `.gitignore`).
 
+### Testing
+
+Run instrumentation tests with an emulator or device attached:
+
+```bash
+./gradlew connectedDebugAndroidTest
+```
+
+Compose UI tests (`EggTimerFlowTest`) cover the main timer flow. Espresso (`EggTimerWidgetEspressoTest`) covers the home-screen App Widget.
+
+Testing approach:
+- Hilt swaps `TimerClockModule` for `ControllableTimerClock` via `@TestInstallIn`, so countdown tests advance time without `Thread.sleep`.
+- Espresso cannot drive the launcher, so widget `RemoteViews` from `EggTimerWidgetProvider.buildWidgetRemoteViews` are applied in debug-only `WidgetHostActivity`.
+
+See also [`AGENTS.md`](AGENTS.md) and [`.cursor/skills/android-ui-test/SKILL.md`](.cursor/skills/android-ui-test/SKILL.md).
+
 ## Contributing
 
 1. Fork the repository.
