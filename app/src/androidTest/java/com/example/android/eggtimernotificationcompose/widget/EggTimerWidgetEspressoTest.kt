@@ -3,16 +3,11 @@ package com.example.android.eggtimernotificationcompose.widget
 import android.Manifest
 import android.content.Intent
 import android.os.Build
-import android.view.View
-import android.view.WindowManager
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.Root
-import androidx.test.espresso.UiController
-import androidx.test.espresso.ViewAction
+import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayingAtLeast
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,10 +19,7 @@ import com.example.android.eggtimernotificationcompose.R
 import com.example.android.eggtimernotificationcompose.provider.EggTimerWidgetProvider
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
-import org.hamcrest.Description
-import org.hamcrest.Matcher
 import org.hamcrest.Matchers.allOf
-import org.hamcrest.TypeSafeMatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -87,7 +79,6 @@ class EggTimerWidgetEspressoTest {
     fun widgetLayout_showsTitleEggTimer() {
         launchWidgetHost()
         onView(withId(R.id.widget_title))
-            .inRoot(readyRoot())
             .check(matches(isDisplayed()))
             .check(matches(withText(R.string.app_name)))
     }
@@ -96,7 +87,6 @@ class EggTimerWidgetEspressoTest {
     fun widgetLayout_showsBackgroundImage() {
         launchWidgetHost()
         onView(withId(R.id.widget_background))
-            .inRoot(readyRoot())
             .check(matches(isDisplayed()))
     }
 
@@ -107,9 +97,7 @@ class EggTimerWidgetEspressoTest {
 
         assertTrue("egg_array should not be empty", eggLevels.isNotEmpty())
         eggLevels.forEach { level ->
-            onView(withText(level))
-                .inRoot(readyRoot())
-                .check(matches(isDisplayed()))
+            onView(withText(level)).check(matches(isDisplayed()))
         }
     }
 
@@ -166,12 +154,8 @@ class EggTimerWidgetEspressoTest {
         )
         try {
             onView(allOf(withId(R.id.button_text), withText(softnessLevel)))
-                .inRoot(readyRoot())
                 .check(matches(isDisplayed()))
-                // Motion-event click needs a focusable window; headless AVDs use
-                // FLAG_NOT_FOCUSABLE so Espresso Root.isReady() passes. Call the
-                // RemoteViews OnClickListener via performClick() instead.
-                .perform(forceClick())
+                .perform(click())
 
             val started = instrumentation.waitForMonitorWithTimeout(monitor, INTENT_TIMEOUT_MS)
             assertNotNull(
@@ -190,44 +174,6 @@ class EggTimerWidgetEspressoTest {
 
     private fun targetContext() =
         InstrumentationRegistry.getInstrumentation().targetContext
-
-    /**
-     * Headless software emulators often never grant window focus.
-     * Match a laid-out application window so Espresso can still use
-     * onView / withId / perform / check against the hosted widget RemoteViews.
-     */
-    private fun readyRoot(): Matcher<Root> {
-        return object : TypeSafeMatcher<Root>() {
-            override fun describeTo(description: Description) {
-                description.appendText("application window ready (focus not required)")
-            }
-
-            override fun matchesSafely(root: Root): Boolean {
-                val params = root.windowLayoutParams.get() ?: return false
-                if (params.type != WindowManager.LayoutParams.TYPE_BASE_APPLICATION) {
-                    return false
-                }
-                val decor = root.decorView
-                return decor.visibility == View.VISIBLE && !decor.isLayoutRequested
-            }
-        }
-    }
-
-    private fun forceClick(): ViewAction {
-        return object : ViewAction {
-            override fun getConstraints(): Matcher<View> = isDisplayingAtLeast(90)
-
-            override fun getDescription(): String =
-                "force click via View.performClick (PendingIntent OnClickListener)"
-
-            override fun perform(uiController: UiController, view: View) {
-                if (!view.performClick()) {
-                    throw RuntimeException("performClick() returned false for $view")
-                }
-                uiController.loopMainThreadUntilIdle()
-            }
-        }
-    }
 
     companion object {
         private const val INTENT_TIMEOUT_MS = 15_000L

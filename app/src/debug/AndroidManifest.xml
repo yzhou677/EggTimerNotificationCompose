@@ -5,7 +5,7 @@
              in the app under test process (not the androidTest APK process). -->
         <activity
             android:name=".widget.WidgetHostActivity"
-            android:exported="true"
+            android:exported="false"
             android:theme="@style/Theme.EggTimerNotificationCompose" />
     </application>
 </manifest>

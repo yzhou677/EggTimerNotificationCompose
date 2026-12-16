@@ -61,10 +61,7 @@ android {
 
     // Slow software-emulated AVDs need a long ADB timeout or AGP misreads API level as 1.
     adbOptions {
-        timeOutInMs = 600_000
-    }
-    installation {
-        timeOutInMs = 600_000
+        timeOutInMs = 300_000
     }
 }
 
