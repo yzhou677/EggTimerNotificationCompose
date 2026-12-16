@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Verifies the injectable test clock advances without Thread.sleep.
+ * Guards the fake clock used by UI tests so countdown can advance without Thread.sleep.
  */
 @RunWith(AndroidJUnit4::class)
 class ControllableTimerClockTest {

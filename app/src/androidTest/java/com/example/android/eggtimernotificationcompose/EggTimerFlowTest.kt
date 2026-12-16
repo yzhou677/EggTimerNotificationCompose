@@ -29,15 +29,10 @@ import org.junit.runners.model.Statement
 import javax.inject.Inject
 
 /**
- * Instrumentation tests for the main egg-timer user flows.
+ * Main timer flow tests.
  *
- * UI note: start / stop is a Material Switch (not separate Start / Pause / Reset buttons).
- * Stop cancels the alarm and restores the selected starting duration.
- *
- * Timing: Hilt replaces [com.example.android.eggtimernotificationcompose.di.TimerClockModule]
- * with [ControllableTimerClock]; countdown tests advance the fake clock — no Thread.sleep.
- *
- * Network: product/recipe lists use Firebase Firestore (no OkHttp), so MockWebServer N/A.
+ * Hilt replaces [com.example.android.eggtimernotificationcompose.di.TimerClockModule]
+ * with [ControllableTimerClock] so countdown tests advance time without Thread.sleep.
  */
 @HiltAndroidTest
 @LargeTest
@@ -77,7 +72,6 @@ class EggTimerFlowTest {
     fun appLaunches_showsTimerAtStartingValue() {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(EggTimerTestTags.TIMER_DISPLAY).assertIsDisplayed()
-        // Debug builds prepend a 10s test duration at index 0.
         assertEquals(DEBUG_START_DISPLAY, composeRule.timerDisplayText())
         composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).assertIsOff()
     }
@@ -125,7 +119,7 @@ class EggTimerFlowTest {
             composeRule.timerDisplayText() != DEBUG_START_DISPLAY
         }
 
-        // Switch off cancels asynchronously (ViewModel coroutine) then restores start duration.
+        // Cancel runs on a ViewModel coroutine; waitUntil for restore, don't assume sync UI.
         composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).performClick()
         composeRule.waitUntil(timeoutMillis = FAKE_CLOCK_TIMEOUT_MS) {
             composeRule.timerDisplayText() == DEBUG_START_DISPLAY
@@ -133,7 +127,6 @@ class EggTimerFlowTest {
         composeRule.onNodeWithTag(EggTimerTestTags.START_STOP_SWITCH).assertIsOff()
         assertEquals(DEBUG_START_DISPLAY, composeRule.timerDisplayText())
 
-        // Advancing the fake clock must not change a cancelled timer display.
         timerClock.advanceBy(COUNTDOWN_TICK_MS * 3)
         composeRule.waitForIdle()
         assertEquals(DEBUG_START_DISPLAY, composeRule.timerDisplayText())
@@ -161,7 +154,6 @@ class EggTimerFlowTest {
     companion object {
         private const val DEBUG_START_DISPLAY = "00:10"
         private const val COUNTDOWN_TICK_MS = 1_000L
-        // Software-emulated devices are slow; keep waits generous without Thread.sleep.
         private const val FAKE_CLOCK_TIMEOUT_MS = 30_000L
     }
 }

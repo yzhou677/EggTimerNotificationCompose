@@ -32,15 +32,11 @@ import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
 
 /**
- * Genuine Espresso tests for the XML home-screen App Widget.
+ * Home-screen App Widget Espresso tests.
  *
- * Approach: apply the same [RemoteViews] the provider builds into [WidgetHostActivity]
- * (Espresso cannot drive the launcher). No config Activity exists for this widget.
- * The widget is static preset buttons — ControllableTimerClock is not needed here.
- *
- * Click → deep link: PendingIntent starts [MainActivity] via AMS (not Espresso-Intents),
- * so we assert with Instrumentation ActivityMonitor. Hilt is required because MainActivity
- * is @AndroidEntryPoint.
+ * Espresso cannot drive the launcher, so the same [RemoteViews] the provider builds
+ * are applied into debug-only [WidgetHostActivity]. PendingIntent starts [MainActivity]
+ * via AMS (not Espresso-Intents), so clicks are asserted with Instrumentation ActivityMonitor.
  */
 @HiltAndroidTest
 @LargeTest

@@ -28,9 +28,8 @@ class EggTimerWidgetProvider : AppWidgetProvider() {
             "eggtimer://eggtimer.com/starteggtimer?softness_level="
 
         /**
-         * Builds the home-screen widget [RemoteViews].
-         * Extracted so instrumentation tests can apply the same tree in a host Activity
-         * (Espresso cannot drive the launcher App Widget host).
+         * Extracted so tests can apply the same [RemoteViews] in a host Activity —
+         * Espresso cannot drive the launcher App Widget host.
          */
         @VisibleForTesting
         fun buildWidgetRemoteViews(context: Context): RemoteViews {
@@ -58,7 +57,6 @@ class EggTimerWidgetProvider : AppWidgetProvider() {
             return views
         }
 
-        /** Deep-link Intent each softness button uses to open [MainActivity]. */
         @VisibleForTesting
         fun startTimerIntent(context: Context, softnessLevel: String): Intent {
             return Intent(context, MainActivity::class.java).apply {

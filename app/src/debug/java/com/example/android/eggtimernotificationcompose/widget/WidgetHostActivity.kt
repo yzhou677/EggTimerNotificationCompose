@@ -6,11 +6,8 @@ import android.widget.FrameLayout
 import com.example.android.eggtimernotificationcompose.provider.EggTimerWidgetProvider
 
 /**
- * Test-only host that applies the real widget [RemoteViews] into an Activity.
- * Espresso cannot drive the launcher App Widget host, so this is the honest stand-in.
- *
- * Debug-only (not androidTest APK) so [androidx.test.core.app.ActivityScenario] launches it
- * in the app-under-test process.
+ * Debug-only host Activity: applies real widget [RemoteViews] so Espresso can drive them.
+ * Lives in the app process (not androidTest APK) because the launcher host cannot be automated.
  */
 class WidgetHostActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {

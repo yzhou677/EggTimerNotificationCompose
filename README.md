@@ -118,6 +118,20 @@ Timers are restored by comparing stored trigger time with current system time:
 - **`app/src/main/res/`**: Contains the resource files (layouts, strings, etc.).
 - **`app/google-services.json`**: Firebase configuration file (add this to your `.gitignore`).
 
+### Testing
+
+Run instrumentation tests with an emulator or device attached:
+
+```bash
+./gradlew connectedDebugAndroidTest
+```
+
+Compose UI tests cover the main timer flow. Espresso covers the home-screen App Widget.
+
+Practice notes (also useful interview talking points):
+- `ControllableTimerClock` is a fake clock so countdown tests advance time without `Thread.sleep`.
+- The launcher cannot be driven by Espresso, so widget `RemoteViews` are applied in a debug-only host Activity for those tests.
+
 ## Contributing
 
 1. Fork the repository.
